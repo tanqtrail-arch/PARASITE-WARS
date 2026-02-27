@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>寄生虫大戦 PARASITE WARS</title>
+<link href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#030a03;--green:#39ff14;--text:rgba(200,230,200,0.75);--dim:rgba(57,255,20,0.12);--accent:#39ff14}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Share Tech Mono',monospace}
+body::after{content:'';position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px)}
+.screen{display:none;position:absolute;top:0;left:0;width:100%;height:100%;flex-direction:column;align-items:center;justify-content:center;overflow-y:auto}
+.screen.active{display:flex}
+/* Title */
+#title-screen{background:radial-gradient(ellipse at center,#0a1a0a 0%,var(--bg) 70%);text-align:center;gap:18px;position:relative}
+#title-screen .bg-cells{position:absolute;top:0;left:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
+#title-screen .cell{position:absolute;border-radius:50%;opacity:0.07;border:1px solid var(--green);animation:tcell 20s infinite linear}
+@keyframes tcell{0%{transform:translateY(100vh) scale(0.5)}100%{transform:translateY(-100vh) scale(1.5)}}
+.title-logo{font-family:'Kaisei Decol',serif;font-size:clamp(28px,6vw,56px);color:var(--green);text-shadow:0 0 30px rgba(57,255,20,0.5);z-index:1;letter-spacing:2px}
+.title-sub{font-size:clamp(10px,2vw,15px);color:rgba(57,255,20,0.5);letter-spacing:6px;z-index:1}
+.tips-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;max-width:620px;width:90%;z-index:1;margin:10px 0}
+.tip-card{background:var(--dim);border:1px solid rgba(57,255,20,0.15);border-radius:8px;padding:12px 10px;text-align:center;font-size:13px}
+.tip-card .tip-icon{font-size:24px;display:block;margin-bottom:4px}
+.btn{background:transparent;color:var(--green);border:1px solid var(--green);padding:12px 32px;font-family:'Share Tech Mono',monospace;font-size:16px;cursor:pointer;border-radius:6px;transition:all 0.2s;z-index:1;letter-spacing:1px}
+.btn:hover{background:rgba(57,255,20,0.15);box-shadow:0 0 20px rgba(57,255,20,0.3)}
+.btn:disabled{opacity:0.3;cursor:default}
+.btn-accent{border-color:var(--accent);color:var(--accent)}
+.btn-accent:hover{background:rgba(57,255,20,0.15);border-color:var(--accent)}
+/* Select */
+#select-screen{background:var(--bg);padding:20px;gap:16px}
+.select-title{font-family:'Kaisei Decol',serif;font-size:clamp(18px,4vw,30px);color:var(--green)}
+.parasite-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;max-width:1000px;width:100%;overflow-y:auto;max-height:calc(100vh - 130px);padding:4px}
+.p-card{background:rgba(10,30,10,0.8);border:1px solid rgba(57,255,20,0.12);border-radius:10px;padding:14px;cursor:pointer;transition:all 0.25s;position:relative}
+.p-card:hover{border-color:rgba(57,255,20,0.4);transform:translateY(-2px)}
+.p-card.selected{border-color:var(--accent);box-shadow:0 0 20px rgba(57,255,20,0.2)}
+.p-card .cleared-badge{position:absolute;top:8px;right:8px;color:#39ff14;font-size:18px}
+.p-card .p-emoji{font-size:36px;text-align:center;display:block}
+.p-card .p-name{font-family:'Kaisei Decol',serif;font-size:16px;text-align:center;margin:4px 0 2px}
+.p-card .p-name-en{font-size:11px;text-align:center;color:rgba(200,230,200,0.4);margin-bottom:6px;display:block}
+.p-card .p-tag{display:inline-block;background:rgba(57,255,20,0.08);border:1px solid rgba(57,255,20,0.15);border-radius:4px;padding:1px 8px;font-size:10px;margin-bottom:6px}
+.p-card .p-desc{font-size:11px;line-height:1.5;margin-bottom:8px;color:rgba(200,230,200,0.6)}
+.p-card .p-ability{background:rgba(57,255,20,0.06);border-radius:6px;padding:8px;margin-bottom:8px}
+.p-card .p-ability-name{font-size:13px;font-weight:bold}
+.p-card .p-ability-desc{font-size:10px;color:rgba(200,230,200,0.5);margin-top:3px}
+.p-card .p-route{font-size:12px;text-align:center;letter-spacing:1px}
+.select-bottom{display:flex;gap:12px;flex-shrink:0}
+/* Intro */
+#intro-screen{background:radial-gradient(ellipse at center,#0a150a 0%,var(--bg) 70%);text-align:center;gap:20px}
+.intro-stage{font-size:clamp(14px,3vw,20px);color:var(--accent);letter-spacing:3px}
+.intro-host-emoji{font-size:80px;animation:wiggle 2s ease-in-out infinite}
+@keyframes wiggle{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+.intro-host-name{font-family:'Kaisei Decol',serif;font-size:clamp(20px,5vw,36px)}
+.intro-desc{max-width:500px;font-size:14px;color:rgba(200,230,200,0.6);line-height:1.6}
+.intro-hint{background:rgba(57,255,20,0.06);border:1px solid rgba(57,255,20,0.12);border-radius:8px;padding:10px 18px;font-size:12px;max-width:400px}
+/* Game */
+#game-screen{flex-direction:column;padding:0;overflow:hidden}
+#ui-bar{display:flex;flex-wrap:wrap;gap:6px 12px;padding:8px 12px;background:rgba(0,0,0,0.7);border-bottom:1px solid rgba(57,255,20,0.12);width:100%;font-size:12px;align-items:center;z-index:10;min-height:44px}
+.ui-item{display:flex;align-items:center;gap:4px}
+.ui-label{color:rgba(200,230,200,0.4);font-size:10px}
+.hp-bar-outer{width:100px;height:10px;background:rgba(255,0,0,0.15);border-radius:5px;overflow:hidden}
+.hp-bar-inner{height:100%;background:linear-gradient(90deg,#ff3333,#39ff14);transition:width 0.3s;border-radius:5px}
+.progress-bar-outer{width:80px;height:8px;background:rgba(57,255,20,0.08);border-radius:4px;overflow:hidden}
+.progress-bar-inner{height:100%;border-radius:4px;transition:width 0.3s}
+#ability-btn{padding:4px 12px;font-size:11px;border-radius:4px;min-width:80px;position:relative;overflow:hidden}
+#ability-btn.ready{animation:pulse-btn 1.5s infinite}
+@keyframes pulse-btn{0%,100%{box-shadow:0 0 5px rgba(57,255,20,0.3)}50%{box-shadow:0 0 20px rgba(57,255,20,0.6)}}
+#ability-btn .cd-overlay{position:absolute;top:0;left:0;height:100%;background:rgba(0,0,0,0.5);transition:width 0.1s linear}
+.badge{padding:2px 8px;border-radius:4px;font-size:10px;font-weight:bold;display:none}
+#awakening-badge{background:rgba(255,50,50,0.2);border:1px solid rgba(255,50,50,0.4);color:#ff5555}
+#fever-badge{background:rgba(200,68,255,0.2);border:1px solid rgba(200,68,255,0.4);color:#cc44ff}
+#host-change-btn{display:none;padding:3px 10px;font-size:11px}
+#game-canvas{flex:1;width:100%;display:block;background:var(--bg)}
+#point-bar{width:100%;padding:4px 12px;background:rgba(0,0,0,0.7);border-top:1px solid rgba(57,255,20,0.12);font-size:12px;display:flex;align-items:center;gap:8px;z-index:10}
+#point-bar .progress-bar-outer{flex:1}
+/* Host overlay */
+#host-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);z-index:100;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+#host-overlay.active{display:flex}
+.host-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;max-width:800px;width:90%}
+.host-card{background:rgba(10,30,10,0.9);border:1px solid rgba(57,255,20,0.15);border-radius:10px;padding:14px;cursor:pointer;transition:all 0.2s;text-align:center}
+.host-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.host-card .host-name{font-family:'Kaisei Decol',serif;font-size:16px;margin-bottom:6px}
+.host-card .host-detail{font-size:11px;color:rgba(200,230,200,0.5);margin:3px 0}
+/* Result */
+#result-screen{background:radial-gradient(ellipse at center,#0a150a 0%,var(--bg) 70%);text-align:center;gap:18px}
+.result-title{font-family:'Kaisei Decol',serif;font-size:clamp(22px,5vw,40px)}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:400px;width:90%}
+.result-item{background:var(--dim);border:1px solid rgba(57,255,20,0.12);border-radius:8px;padding:12px;text-align:center}
+.result-item .r-label{font-size:10px;color:rgba(200,230,200,0.4);display:block;margin-bottom:4px}
+.result-item .r-value{font-size:22px;color:var(--accent)}
+.result-buttons{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.result-special{max-width:500px;font-size:13px;color:rgba(200,230,200,0.6);line-height:1.6;background:rgba(57,255,20,0.05);border:1px solid rgba(57,255,20,0.12);border-radius:8px;padding:14px}
+/* Encyclopedia */
+#encyclopedia-screen{background:var(--bg);padding:20px;gap:16px}
+.enc-title{font-family:'Kaisei Decol',serif;font-size:clamp(18px,4vw,30px);color:var(--green)}
+.enc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;max-width:1000px;width:100%;overflow-y:auto;max-height:calc(100vh - 100px);padding:4px}
+.enc-card{background:rgba(10,30,10,0.8);border:1px solid rgba(57,255,20,0.12);border-radius:10px;padding:16px;position:relative}
+.enc-card.locked{filter:blur(3px);user-select:none}
+.enc-card.locked::after{content:'🔒 未解放';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:18px;filter:blur(0);color:rgba(200,230,200,0.6);background:rgba(0,0,0,0.7);padding:8px 16px;border-radius:8px;white-space:nowrap}
+.enc-card .enc-name{font-family:'Kaisei Decol',serif;font-size:18px;margin-bottom:2px}
+.enc-card .enc-latin{font-size:11px;color:rgba(200,230,200,0.35);font-style:italic;margin-bottom:8px;display:block}
+.enc-card .enc-tag{display:inline-block;background:rgba(57,255,20,0.08);border:1px solid rgba(57,255,20,0.15);border-radius:4px;padding:1px 8px;font-size:10px;margin-bottom:8px}
+.enc-card .enc-text{font-size:12px;line-height:1.7;color:rgba(200,230,200,0.6);margin-bottom:10px}
+.enc-card .enc-trivia{background:rgba(255,204,0,0.06);border:1px solid rgba(255,204,0,0.15);border-radius:6px;padding:10px;font-size:11px;line-height:1.6;color:rgba(255,230,150,0.7)}
+.enc-card .enc-trivia::before{content:'★ 豆知識';display:block;font-weight:bold;margin-bottom:4px;color:rgba(255,204,0,0.8);font-size:12px}
+/* Flash overlay */
+#flash-overlay{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:50;opacity:0;transition:opacity 0.1s}
+/* Stealth overlay */
+#stealth-overlay{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:49;background:rgba(57,255,20,0.05);display:none}
+/* Fever overlay */
+#fever-overlay{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:48;background:rgba(200,68,255,0.05);display:none}
+/* Ability label */
+#ability-label{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-family:'Kaisei Decol',serif;font-size:28px;color:var(--accent);text-shadow:0 0 30px var(--accent);pointer-events:none;z-index:60;opacity:0;transition:opacity 0.3s}
+@media(max-width:600px){
+  .tips-grid{grid-template-columns:1fr 1fr}
+  .parasite-grid{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+  #ui-bar{font-size:10px;gap:4px 8px;padding:6px 8px}
+  .hp-bar-outer{width:60px}
+}
+</style>
+</head>
+<body>
+
+<div id="flash-overlay"></div>
+<div id="stealth-overlay"></div>
+<div id="fever-overlay"></div>
+<div id="ability-label"></div>
+
+<!-- Title Screen -->
+<div id="title-screen" class="screen active">
+  <div class="bg-cells" id="bg-cells"></div>
+  <div class="title-logo">寄生虫大戦<br>PARASITE WARS</div>
+  <div class="title-sub">INFECTION SIMULATOR — STRATEGIC SHOOTER</div>
+  <div class="tips-grid">
+    <div class="tip-card"><span class="tip-icon">🧬</span>8種の寄生虫</div>
+    <div class="tip-card"><span class="tip-icon">⚡</span>固有アビリティ</div>
+    <div class="tip-card"><span class="tip-icon">🏠</span>生活環に沿った3ステージ</div>
+    <div class="tip-card"><span class="tip-icon">📖</span>クリアで図鑑解放</div>
+  </div>
+  <button class="btn" onclick="showSelect()">寄生虫を選ぶ ▶</button>
+</div>
+
+<!-- Select Screen -->
+<div id="select-screen" class="screen">
+  <div class="select-title">🧬 寄生虫を選択</div>
+  <div class="parasite-grid" id="parasite-grid"></div>
+  <div class="select-bottom">
+    <button class="btn" onclick="showTitle()">← 戻る</button>
+    <button class="btn btn-accent" id="start-btn" disabled onclick="startGame()">ゲームスタート ▶</button>
+    <button class="btn" onclick="showEncyclopedia()">📖 図鑑</button>
+  </div>
+</div>
+
+<!-- Intro Screen -->
+<div id="intro-screen" class="screen">
+  <div class="intro-stage" id="intro-stage"></div>
+  <div class="intro-host-emoji" id="intro-host-emoji"></div>
+  <div class="intro-host-name" id="intro-host-name"></div>
+  <div class="intro-desc" id="intro-desc"></div>
+  <div class="intro-hint" id="intro-hint"></div>
+  <button class="btn btn-accent" onclick="beginStage()">▶ 開始</button>
+</div>
+
+<!-- Game Screen -->
+<div id="game-screen" class="screen">
+  <div id="ui-bar">
+    <div class="ui-item"><span class="ui-label">HP</span><div class="hp-bar-outer"><div class="hp-bar-inner" id="hp-bar"></div></div><span id="hp-text">100</span></div>
+    <div class="ui-item"><span class="ui-label">宿主</span><span id="ui-host">—</span></div>
+    <div class="ui-item"><span class="ui-label">ST</span><span id="ui-stage">1/3</span></div>
+    <div class="ui-item"><span class="ui-label">仲間</span><span id="ui-comp">0</span></div>
+    <div class="ui-item"><span class="ui-label">栄養</span><div class="progress-bar-outer"><div class="progress-bar-inner" id="nut-bar" style="background:var(--accent)"></div></div></div>
+    <div class="ui-item"><span class="ui-label">撃破</span><span id="ui-kills">0</span></div>
+    <button class="btn" id="ability-btn" onclick="useAbility()"><span class="cd-overlay" id="cd-overlay"></span><span id="ability-btn-text">⚡ —</span></button>
+    <span class="badge" id="awakening-badge">免疫覚醒 Lv—</span>
+    <span class="badge" id="fever-badge">🔥 FEVER</span>
+    <button class="btn" id="host-change-btn" onclick="showHostOverlay()">🏠 宿主変更</button>
+  </div>
+  <canvas id="game-canvas"></canvas>
+  <div id="point-bar">
+    <span id="pt-text">STAGE 1  PT: 0 / 40</span>
+    <div class="progress-bar-outer" style="flex:1"><div class="progress-bar-inner" id="pt-bar" style="background:var(--accent)"></div></div>
+  </div>
+</div>
+
+<!-- Host Overlay -->
+<div id="host-overlay">
+  <div class="select-title">🏠 宿主を変更</div>
+  <div class="host-grid" id="host-grid"></div>
+  <button class="btn" onclick="closeHostOverlay()">✕ キャンセル</button>
+</div>
+
+<!-- Result Screen -->
+<div id="result-screen" class="screen">
+  <div class="result-title" id="result-title"></div>
+  <div class="result-grid" id="result-grid"></div>
+  <div class="result-special" id="result-special" style="display:none"></div>
+  <div class="result-buttons" id="result-buttons"></div>
+</div>
+
+<!-- Encyclopedia Screen -->
+<div id="encyclopedia-screen" class="screen">
+  <div class="enc-title">📖 寄生虫図鑑</div>
+  <div class="enc-grid" id="enc-grid"></div>
+  <button class="btn" onclick="showSelect()">← 戻る</button>
+</div>
+
+<script>
+/* ========================================
+   PARASITE WARS — Complete Game
+   ======================================== */
+
+// === PARASITE DATA ===
+const PARASITES = [
+  {
+    id:'anisakis', name:'アニサキス', nameEn:'Anisakis', emoji:'🪱', color:'#00ddff',
+    tags:'食物連鎖・中間宿主',
+    desc:'食物連鎖を利用して宿主を乗り換える線虫。オキアミから始まり、魚、そして海洋哺乳類へと渡り歩く。',
+    abilityName:'フードチェーン', abilityDesc:'8秒間スコア×2。宿主の「捕食タイマー」を早める。',
+    abilityDuration:8, abilityCooldown:15,
+    hostRoute:['🦐オキアミ','🐟サンマ','🐋クジラ'],
+    stages:[
+      {hostEmoji:'🦐',hostName:'オキアミ',immuneStr:1,immuneMax:3,speed:55,spawnRate:120,pointsNeeded:40,desc:'小さなオキアミの体内で最初の寄生生活が始まる。免疫は弱いが油断は禁物。',hint:'フードチェーンでスコアを稼ぎ、素早く次の宿主へ進もう。'},
+      {hostEmoji:'🐟',hostName:'サンマ',immuneStr:2,immuneMax:7,speed:85,spawnRate:90,pointsNeeded:70,desc:'サンマの筋肉に潜り込み、次の捕食者を待つ。免疫が強化されている。',hint:'免疫が増えてきた。倒しすぎないよう注意しながらスコアを稼ごう。'},
+      {hostEmoji:'🐋',hostName:'クジラ（最終宿主）',immuneStr:4,immuneMax:13,speed:120,spawnRate:65,pointsNeeded:110,desc:'ついに最終宿主クジラの胃に到達。強力な免疫をかいくぐり、成虫として生き延びろ。',hint:'最終ステージ。フードチェーンをフル活用してポイントを一気に稼げ！'}
+    ],
+    encyclo:{latin:'Anisakis simplex',text:'アニサキスはクジラやイルカの胃に寄生する線虫。幼虫はオキアミ→魚類→海産哺乳類という食物連鎖を経て成虫になる。人間はこの連鎖の「外れた宿主」であり、刺身を食べることで幼虫が胃壁に侵入し激しい腹痛を引き起こす（アニサキス症）。',trivia:'マイナス20℃で24時間冷凍、または60℃以上での加熱で死滅する。日本のアニサキス症患者数は世界全体の95%以上を占め、これは日本人の刺身文化と直結している。'}
+  },
+  {
+    id:'toxo', name:'トキソプラズマ', nameEn:'Toxoplasma gondii', emoji:'🧠', color:'#aa44ff',
+    tags:'宿主の行動操作',
+    desc:'ネズミの脳を操り、猫に食べられるように仕向ける原虫。世界人口の30〜50%が感染している。',
+    abilityName:'マインドハック', abilityDesc:'最寄りの免疫細胞を6秒間味方に変換。変換された細胞は他の免疫を攻撃する。',
+    abilityDuration:6, abilityCooldown:18,
+    hostRoute:['🐭ネズミ','🐈ネコ','🌍土壌・水'],
+    stages:[
+      {hostEmoji:'🐭',hostName:'ネズミ（脳内）',immuneStr:2,immuneMax:5,speed:70,spawnRate:100,pointsNeeded:45,desc:'ネズミの脳に侵入。扁桃体を操作して恐怖心を消し去る。',hint:'マインドハックで免疫を味方につけよう。味方化した細胞が他の免疫を攻撃する。'},
+      {hostEmoji:'🐈',hostName:'ネコ（最終宿主）',immuneStr:3,immuneMax:9,speed:100,spawnRate:78,pointsNeeded:80,desc:'猫の腸管に到達。ここで有性生殖を行い、オーシストを環境中に放出する。',hint:'免疫が強い。マインドハックのタイミングが勝敗を分ける。'},
+      {hostEmoji:'🌍',hostName:'土壌・水（拡散）',immuneStr:4,immuneMax:14,speed:130,spawnRate:60,pointsNeeded:120,desc:'環境中に拡散し、次の宿主への感染サイクルを完成させる。',hint:'最終ステージ。環境中の「免疫」（紫外線・乾燥）を突破して拡散せよ。'}
+    ],
+    encyclo:{latin:'Toxoplasma gondii',text:'トキソプラズマは世界人口の30〜50%が感染していると推定される原虫。感染ネズミでは「猫の尿の臭いへの誘引」という劇的な行動変容が起きる。これはトキソプラズマがネズミの扁桃体と睾丸のドーパミン産生を増加させるためと考えられている。',trivia:'感染男性は平均的にリスク許容度が高くなり交通事故率が上昇するというデータがある。統合失調症との相関も複数の研究で示唆されている。'}
+  },
+  {
+    id:'leucochlo', name:'ロイコクロリジウム', nameEn:'Leucochloridium', emoji:'🐌', color:'#ff8800',
+    tags:'視覚的誘引',
+    desc:'カタツムリの触角を「点滅する芋虫」に変え、鳥を誘き寄せる吸虫。',
+    abilityName:'デコイ発生', abilityDesc:'自分のコピー（デコイ）を出現させ5秒間免疫細胞を引き付ける。安全に栄養回収できる。',
+    abilityDuration:5, abilityCooldown:14,
+    hostRoute:['🐌カタツムリ','🍃葉の先端','🐦スズメ'],
+    stages:[
+      {hostEmoji:'🐌',hostName:'カタツムリ（触角）',immuneStr:1,immuneMax:4,speed:52,spawnRate:115,pointsNeeded:40,desc:'カタツムリの触角内でスポロシストを形成。カラフルな縞模様で鳥を誘う準備をする。',hint:'デコイで免疫を引きつけている間に栄養を集めよう。'},
+      {hostEmoji:'🍃',hostName:'葉の先端（高所）',immuneStr:2,immuneMax:8,speed:82,spawnRate:88,pointsNeeded:72,desc:'カタツムリを光の多い場所・高所へ導く。鳥に見つかりやすくするための行動操作。',hint:'免疫が増えてきた。デコイを有効活用して生き延びろ。'},
+      {hostEmoji:'🐦',hostName:'スズメ（最終宿主）',immuneStr:4,immuneMax:12,speed:125,spawnRate:62,pointsNeeded:115,desc:'ついに鳥に捕食された！鳥の腸管内で成虫となり卵を産む。',hint:'最終宿主の免疫は強烈。デコイを囮に使い、ポイントを稼ぎ切れ！'}
+    ],
+    encyclo:{latin:'Leucochloridium paradoxum',text:'ロイコクロリジウムはヨーロッパに生息する吸虫。カタツムリの触角内でスポロシストという袋状の構造を形成し、筋肉を周期的に収縮させることで「点滅する芋虫」のように見せる。これが鳥を誘き寄せる視覚的トリックとなる。',trivia:'感染カタツムリは光の多い場所を好むようになり、さらに昼行性になるという行動変容も起こる。スポロシストは緑・黄・橙色のカラフルな縞模様を示す。'}
+  },
+  {
+    id:'tapeworm', name:'サナダムシ', nameEn:'Tapeworm', emoji:'🪱', color:'#44ff88',
+    tags:'免疫回避・長期共生',
+    desc:'宿主の免疫を回避し、腸内で静かに共生する条虫。消化器すら持たないシンプルな体。',
+    abilityName:'ステルス潜伏', abilityDesc:'4秒間、免疫細胞から完全に見えなくなる。免疫が通りすぎても当たらない。',
+    abilityDuration:4, abilityCooldown:16,
+    hostRoute:['🌊水中','🐄牛','🧑人間'],
+    stages:[
+      {hostEmoji:'🌊',hostName:'水中（幼虫期）',immuneStr:1,immuneMax:4,speed:55,spawnRate:118,pointsNeeded:38,desc:'水中で幼虫として漂う。環境中の防御をかいくぐり、中間宿主を探す。',hint:'ステルスで免疫をやり過ごそう。倒さなくても生き延びられる。'},
+      {hostEmoji:'🐄',hostName:'牛（中間宿主）',immuneStr:2,immuneMax:8,speed:88,spawnRate:85,pointsNeeded:75,desc:'牛の筋肉中で嚢虫として潜伏。免疫反応を抑制しながら静かに成長する。',hint:'ステルスで安全地帯を確保し、栄養を集めて仲間を増やそう。'},
+      {hostEmoji:'🧑',hostName:'人間（最終宿主）',immuneStr:4,immuneMax:15,speed:118,spawnRate:62,pointsNeeded:120,desc:'人間の腸管に到達。体節を連ね、宿主の栄養を静かに吸収し続ける。',hint:'最終ステージ。ステルスを駆使して免疫の嵐を生き延びろ！'}
+    ],
+    encyclo:{latin:'Taenia saginata',text:'条虫（サナダムシ）は体節（片節）が連なる扁形動物。腸内で宿主の栄養を直接吸収し、消化器も体壁もないシンプルな構造が長期共生を可能にする。',trivia:'サナダムシが分泌する物質が周囲の免疫反応を抑制するため、感染者にはアレルギーや炎症性疾患が少ないという研究がある（衛生仮説）。クローン病や多発性硬化症の治療薬研究に使われている。'}
+  },
+  {
+    id:'hairworm', name:'ハリガネムシ', nameEn:'Hairworm', emoji:'🪡', color:'#0099ff',
+    tags:'神経乗っ取り・水中帰還',
+    desc:'宿主の脳を操り、水辺に飛び込ませる線形動物。体の95%が水分。',
+    abilityName:'ニューロハイジャック', abilityDesc:'最寄りの免疫細胞1体を3秒間プレイヤーの周囲を回転する盾兼武器に変える。',
+    abilityDuration:3, abilityCooldown:20,
+    hostRoute:['🦗コオロギ','🦟カマキリ','💧川辺'],
+    stages:[
+      {hostEmoji:'🦗',hostName:'コオロギ',immuneStr:2,immuneMax:5,speed:65,spawnRate:105,pointsNeeded:42,desc:'コオロギの体内で成長。体重の半分以上を占めるまで大きくなる。',hint:'ニューロハイジャックで免疫を盾にしよう。乗っ取り中はダメージを受けない。'},
+      {hostEmoji:'🦟',hostName:'カマキリ',immuneStr:3,immuneMax:10,speed:98,spawnRate:80,pointsNeeded:78,desc:'より大きな宿主カマキリに移行。神経系への支配を強める。',hint:'免疫が強い。ハイジャックした盾で他の免疫を倒そう。'},
+      {hostEmoji:'💧',hostName:'川辺（脱出）',immuneStr:5,immuneMax:16,speed:138,spawnRate:55,pointsNeeded:125,desc:'宿主を水辺に誘導し、脱出する最終段階。夜間に決行する。',hint:'最強の免疫が待ち受ける。ハイジャックを最大限活用せよ！'}
+    ],
+    encyclo:{latin:'Spinochordodes tellinii',text:'ハリガネムシは成虫の体の95%以上が水分で構成される線形動物。寄生中はコオロギの体重の半分以上を占めることもある。脱出後の成虫は消化管を持たず、体に蓄えた栄養だけで繁殖・産卵して死ぬ。',trivia:'宿主の神経タンパク質（Wnt）に極めてよく似たタンパク質を産生することで宿主の脳を操る。「水への帰還」は実際に夜間に多く観察される。'}
+  },
+  {
+    id:'massospora', name:'マッソスポラ菌', nameEn:'Massospora cicadina', emoji:'🍄', color:'#ff4400',
+    tags:'宿主の胴体を食い替える',
+    desc:'セミの腹部を胞子塊に置き換える真菌。腹部を失ったセミは活動を続ける。',
+    abilityName:'スポア爆発', abilityDesc:'範囲内（半径120px）の免疫にダメージ。10秒間「分裂モード」で仲間が死亡時に2体に分裂。',
+    abilityDuration:10, abilityCooldown:17,
+    hostRoute:['🪲セミ幼虫','🌳成虫セミ','💨空中'],
+    stages:[
+      {hostEmoji:'🪲',hostName:'セミ幼虫（地中）',immuneStr:2,immuneMax:6,speed:68,spawnRate:108,pointsNeeded:44,desc:'地中のセミ幼虫に感染。長い地下生活の間に菌糸を広げる。',hint:'スポア爆発で複数の免疫を一掃しよう。分裂モードで仲間の損失を補える。'},
+      {hostEmoji:'🌳',hostName:'成虫セミ（木の上）',immuneStr:3,immuneMax:10,speed:100,spawnRate:82,pointsNeeded:82,desc:'羽化したセミの腹部を胞子塊に置換。セミは活動を続け、他のセミに感染を広げる。',hint:'免疫が激化。スポア爆発のタイミングが重要になる。'},
+      {hostEmoji:'💨',hostName:'空中（胞子拡散）',immuneStr:4,immuneMax:14,speed:128,spawnRate:62,pointsNeeded:118,desc:'胞子を空中に大量放出。風に乗って次世代のセミ幼虫に到達する。',hint:'最終ステージ。爆発と分裂を使い、圧倒的な数で突破せよ！'}
+    ],
+    encyclo:{latin:'Massospora cicadina',text:'マッソスポラはセミに感染する真菌の一種で、感染したセミの腹部が白い胞子塊に完全に置き換わる。腹部を失ったセミは死なず活動を続け、他のセミと交尾しようとする。',trivia:'マッソスポラはセミにカチノン（覚醒剤に似た化合物）とサイロシビン（幻覚性化合物）を産生させることが発見されている。'}
+  },
+  {
+    id:'cordyceps', name:'冬虫夏草', nameEn:'Cordyceps', emoji:'🍂', color:'#ffcc00',
+    tags:'脳侵食・行動制御',
+    desc:'アリの脳を侵食し、最適な位置で葉を噛ませて死なせる菌類。',
+    abilityName:'変換菌糸', abilityDesc:'最寄りの免疫細胞に菌糸を伸ばし、4秒後に強力な仲間（Lv3相当）に変換する。',
+    abilityDuration:4, abilityCooldown:12,
+    hostRoute:['🐜アリ','🍃地中','🌿地表'],
+    stages:[
+      {hostEmoji:'🐜',hostName:'アリ（脳内）',immuneStr:2,immuneMax:5,speed:62,spawnRate:110,pointsNeeded:40,desc:'アリの脳に胞子が到達。菌糸がアリの筋肉に張り巡らされていく。',hint:'変換菌糸で免疫を仲間に変えよう。最短クールダウンを活かせ。'},
+      {hostEmoji:'🍃',hostName:'地中（成長期）',immuneStr:3,immuneMax:9,speed:95,spawnRate:82,pointsNeeded:76,desc:'地中で菌糸体を広げ、栄養を蓄える成長期。',hint:'クールダウンが短い。積極的に変換して仲間を増やそう。'},
+      {hostEmoji:'🌿',hostName:'地表（子実体）',immuneStr:5,immuneMax:15,speed:132,spawnRate:58,pointsNeeded:122,desc:'地表に子実体を伸ばし、胞子を風に乗せて拡散する最終段階。',hint:'最強の免疫。変換菌糸で逆転の戦力を手に入れろ！'}
+    ],
+    encyclo:{latin:'Ophiocordyceps unilateralis',text:'冬虫夏草（オフィオコルジセプス）はアリに感染する菌類の一種。感染アリは日光が当たりやすい葉の南側の一定の高さの葉脈を噛んで固定し死ぬ。この高さと向きは胞子の拡散に最適化されている。',trivia:'感染アリの筋肉組織に菌糸が張り巡らされ、「脳への直接操作」ではなく「筋肉への直接制御」で行動させているという研究もある。'}
+  },
+  {
+    id:'baculo', name:'バキュロウイルス', nameEn:'Baculovirus', emoji:'🦠', color:'#ff44aa',
+    tags:'高所移動・拡散爆発',
+    desc:'イモムシを木の頂点に登らせ、体を溶かしてウイルス雨を降らせるウイルス。',
+    abilityName:'液化拡散', abilityDesc:'全免疫細胞のHPを半減 + 画面全域に栄養素を12個散布。最長CDだが最大範囲。',
+    abilityDuration:0.5, abilityCooldown:22,
+    hostRoute:['🐛イモムシ','🌲木の頂点','🌧️雨'],
+    stages:[
+      {hostEmoji:'🐛',hostName:'イモムシ（感染初期）',immuneStr:1,immuneMax:4,speed:50,spawnRate:120,pointsNeeded:38,desc:'イモムシに感染。細胞内でウイルスが増殖を始める。',hint:'液化拡散で全体にダメージを与えつつ栄養を一気に獲得しよう。'},
+      {hostEmoji:'🌲',hostName:'木の頂点（誘導）',immuneStr:3,immuneMax:9,speed:92,spawnRate:82,pointsNeeded:74,desc:'ETD（上昇タナトーシス）を発動。イモムシは木の頂点へ登り続ける。',hint:'免疫が強化された。液化拡散で形勢逆転を狙え。'},
+      {hostEmoji:'🌧️',hostName:'雨（ウイルス雨）',immuneStr:4,immuneMax:14,speed:125,spawnRate:60,pointsNeeded:116,desc:'頂点でイモムシの細胞が全て溶解。ウイルスを含む液体が下の植物に流れ落ちる。',hint:'最終ステージ。液化拡散の栄養散布で仲間を増やし、数の暴力で押し切れ！'}
+    ],
+    encyclo:{latin:'Baculoviridae',text:'バキュロウイルスは節足動物に感染するウイルスの一群。感染したイモムシは「ETD（上昇タナトーシス）」と呼ばれる行動を取り、木の頂点に登り続ける。頂点で死んだイモムシの体は細胞が全て溶解し、ウイルスを含む液体になって下の植物に流れ落ちる。',trivia:'農業害虫（マイマイガなど）の生物農薬として実用化されている。化学農薬と異なり標的種にのみ作用し、人間・鳥・哺乳類には無害。'}
+  }
+];
+
+// In-game host options
+const HOSTS = [
+  {name:'オキアミ',emoji:'🦐',difficulty:'かんたん',ptMul:1.0,mergeSpeed:1.0,maxCompLv:3,fever:false,hpRegen:false,immuneMul:1.0,spawnMul:1.0},
+  {name:'サンマ',emoji:'🐟',difficulty:'ふつう',ptMul:1.5,mergeSpeed:1.3,maxCompLv:3,fever:false,hpRegen:true,immuneMul:1.3,spawnMul:0.85},
+  {name:'サーモン',emoji:'🐠',difficulty:'むずかしい',ptMul:2.2,mergeSpeed:1.6,maxCompLv:4,fever:true,hpRegen:true,immuneMul:1.6,spawnMul:0.7},
+  {name:'クジラ',emoji:'🐋',difficulty:'地獄',ptMul:4.0,mergeSpeed:2.0,maxCompLv:4,fever:true,hpRegen:true,immuneMul:2.0,spawnMul:0.55}
+];
+
+const IMMUNE_COLORS = {
+  drift:'rgba(200,35,35,0.9)', chase:'rgba(255,55,55,0.95)',
+  spiral:'rgba(190,15,140,0.9)', wave:'rgba(210,75,35,0.9)', burst:'rgba(255,15,15,1.0)'
+};
+
+const AWAKENING = [{threshold:10,speedMul:0.15,maxAdd:3},{threshold:22,speedMul:0.30,maxAdd:6},{threshold:38,speedMul:0.45,maxAdd:9},{threshold:56,speedMul:0.60,maxAdd:12}];
+
+// === GAME STATE ===
+let G = {};
+let selectedParasite = null;
+let clearedParasites = JSON.parse(localStorage.getItem('pw_cleared')||'[]');
+let currentScreen = 'title';
+let gameRunning = false;
+let lastTime = 0;
+let frameCount = 0;
+let canvas, ctx;
+const keys = {};
+
+// === INIT ===
+function init() {
+  canvas = document.getElementById('game-canvas');
+  ctx = canvas.getContext('2d');
+  generateBgCells();
+  buildSelectCards();
+  setupInput();
+}
+
+function generateBgCells() {
+  const container = document.getElementById('bg-cells');
+  for (let i = 0; i < 15; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    const size = 20 + Math.random() * 60;
+    cell.style.cssText = `width:${size}px;height:${size}px;left:${Math.random()*100}%;animation-delay:${Math.random()*20}s;animation-duration:${15+Math.random()*15}s`;
+    container.appendChild(cell);
+  }
+}
+
+// === SCREEN MANAGEMENT ===
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(name + '-screen').classList.add('active');
+  currentScreen = name;
+  if (name !== 'game') { gameRunning = false; }
+}
+
+function showTitle() { showScreen('title'); }
+
+function showSelect() {
+  showScreen('select');
+  buildSelectCards();
+}
+
+function buildSelectCards() {
+  const grid = document.getElementById('parasite-grid');
+  grid.innerHTML = '';
+  PARASITES.forEach((p, i) => {
+    const cleared = clearedParasites.includes(p.id);
+    const card = document.createElement('div');
+    card.className = 'p-card' + (selectedParasite === i ? ' selected' : '');
+    card.style.setProperty('--accent', p.color);
+    card.innerHTML = `
+      ${cleared ? '<span class="cleared-badge">✓</span>' : ''}
+      <span class="p-emoji">${p.emoji}</span>
+      <div class="p-name" style="color:${p.color}">${p.name}</div>
+      <span class="p-name-en">${p.nameEn}</span>
+      <span class="p-tag">${p.tags}</span>
+      <div class="p-desc">${p.desc}</div>
+      <div class="p-ability" style="border-left:3px solid ${p.color}">
+        <div class="p-ability-name" style="color:${p.color}">⚡ ${p.abilityName}</div>
+        <div class="p-ability-desc">${p.abilityDesc}</div>
+      </div>
+      <div class="p-route">${p.hostRoute.join(' → ')}</div>
+    `;
+    card.onclick = () => {
+      selectedParasite = i;
+      document.querySelectorAll('.p-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      document.getElementById('start-btn').disabled = false;
+      document.documentElement.style.setProperty('--accent', p.color);
+    };
+    grid.appendChild(card);
+  });
+}
+
+function startGame() {
+  if (selectedParasite === null) return;
+  G.parasite = PARASITES[selectedParasite];
+  G.currentStage = 0;
+  G.hp = 100;
+  G.totalKills = 0;
+  document.documentElement.style.setProperty('--accent', G.parasite.color);
+  showIntro(0);
+}
+
+function showIntro(stageIdx) {
+  const p = G.parasite;
+  const s = p.stages[stageIdx];
+  document.getElementById('intro-stage').textContent = `STAGE ${stageIdx+1} / 3 — ${p.emoji} ${p.name}`;
+  document.getElementById('intro-host-emoji').textContent = s.hostEmoji;
+  document.getElementById('intro-host-name').textContent = s.hostName;
+  document.getElementById('intro-desc').textContent = s.desc;
+  document.getElementById('intro-hint').innerHTML = `⚡ ${s.hint}`;
+  showScreen('intro');
+}
+
+function beginStage() {
+  startStage(G.currentStage);
+}
+
+// === GAME INITIALIZATION ===
+function startStage(stageIdx) {
+  showScreen('game');
+  resizeCanvas();
+
+  const p = G.parasite;
+  const s = p.stages[stageIdx];
+  const host = HOSTS[0]; // default host
+
+  G.currentStage = stageIdx;
+  G.stage = s;
+  G.host = host;
+  G.player = { x: canvas.width / 2, y: canvas.height / 2, radius: 10, speed: 200 };
+  if (stageIdx === 0) G.hp = 100;
+  G.points = 0;
+  G.pointsNeeded = s.pointsNeeded;
+  G.companions = [];
+  G.immuneCells = [];
+  G.nutrients = [];
+  G.particles = [];
+  G.pulseWaves = [];
+  G.nutrientCount = 0;
+  G.nextCompThreshold = 4;
+  G.compCount = 0;
+  G.kills = 0;
+  G.stageKills = 0;
+  G.awakeningLv = 0;
+  G.feverActive = false;
+  G.feverTimer = 0;
+  G.feverKillCount = 0;
+  G.abilityReady = true;
+  G.abilityActive = false;
+  G.abilityTimer = 0;
+  G.cooldownTimer = 0;
+  G.stealthActive = false;
+  G.splitMode = false;
+  G.splitTimer = 0;
+  G.decoy = null;
+  G.hijacked = null;
+  G.converting = null;
+  G.mindHacked = [];
+  G.hostChangeReady = false;
+  G.hostNutrientCount = 0;
+  G.hostChangeThreshold = 20;
+  G.immuneSpawnTimer = 0;
+  G.hpRegenTimer = 0;
+  G.gameTime = 0;
+  G.damageFlash = 0;
+  G.touchTarget = null;
+
+  // Spawn initial nutrients
+  for (let i = 0; i < 8; i++) spawnNutrient();
+
+  // Spawn initial immune cells
+  for (let i = 0; i < Math.min(2, s.immuneMax); i++) spawnImmune();
+
+  updateUI();
+  gameRunning = true;
+  lastTime = 0;
+  frameCount = 0;
+  requestAnimationFrame(loop);
+}
+
+function resizeCanvas() {
+  const bar = document.getElementById('ui-bar');
+  const pbar = document.getElementById('point-bar');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight - bar.offsetHeight - pbar.offsetHeight;
+}
+
+window.addEventListener('resize', () => {
+  if (currentScreen === 'game') resizeCanvas();
+});
+
+// === INPUT ===
+function setupInput() {
+  document.addEventListener('keydown', e => {
+    keys[e.key.toLowerCase()] = true;
+    if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); if (currentScreen === 'game') useAbility(); }
+  });
+  document.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+  let lastTap = 0;
+  document.addEventListener('touchstart', e => {
+    if (currentScreen !== 'game') return;
+    const now = Date.now();
+    if (now - lastTap < 300) { useAbility(); lastTap = 0; return; }
+    lastTap = now;
+    const touch = e.touches[0];
+    const rect = canvas.getBoundingClientRect();
+    G.touchTarget = { x: touch.clientX - rect.left, y: touch.clientY - rect.top };
+  }, { passive: true });
+
+  document.addEventListener('touchmove', e => {
+    if (currentScreen !== 'game') return;
+    const touch = e.touches[0];
+    const rect = canvas.getBoundingClientRect();
+    G.touchTarget = { x: touch.clientX - rect.left, y: touch.clientY - rect.top };
+  }, { passive: true });
+
+  document.addEventListener('touchend', () => { G.touchTarget = null; }, { passive: true });
+}
+
+// === SPAWNING ===
+function spawnNutrient() {
+  const pad = 30;
+  G.nutrients.push({
+    x: pad + Math.random() * (canvas.width - pad * 2),
+    y: pad + Math.random() * (canvas.height - pad * 2),
+    radius: 5, phase: Math.random() * Math.PI * 2
+  });
+}
+
+function spawnImmune() {
+  const s = G.stage;
+  const awake = AWAKENING[G.awakeningLv - 1];
+  const maxImmune = s.immuneMax + (awake ? awake.maxAdd : 0);
+  const hostMul = G.host ? G.host.immuneMul : 1;
+
+  if (G.immuneCells.length >= Math.ceil(maxImmune * hostMul)) return;
+
+  const str = s.immuneStr + (awake ? Math.floor(awake.maxAdd / 3) : 0);
+  const patterns = ['drift'];
+  if (str >= 2) patterns.push('chase');
+  if (str >= 3) patterns.push('spiral', 'wave');
+  if (str >= 4) patterns.push('burst');
+  const pattern = patterns[Math.floor(Math.random() * patterns.length)];
+
+  const speedBase = s.speed * (1 + (awake ? awake.speedMul : 0)) * (G.host ? G.host.immuneMul : 1);
+  const side = Math.floor(Math.random() * 4);
+  let x, y;
+  if (side === 0) { x = -20; y = Math.random() * canvas.height; }
+  else if (side === 1) { x = canvas.width + 20; y = Math.random() * canvas.height; }
+  else if (side === 2) { x = Math.random() * canvas.width; y = -20; }
+  else { x = Math.random() * canvas.width; y = canvas.height + 20; }
+
+  const hp = 20 + str * 10;
+  G.immuneCells.push({
+    x, y, radius: 14 + str * 2, speed: speedBase * (0.8 + Math.random() * 0.4),
+    pattern, hp, maxHp: hp, angle: Math.random() * Math.PI * 2,
+    phaseOffset: Math.random() * Math.PI * 2, burstTimer: 0, burstCharging: false,
+    mindHacked: false, mindHackTimer: 0, hijacked: false, converting: false, convertTimer: 0,
+    wobblePhase: Math.random() * Math.PI * 2
+  });
+}
+
+function spawnCompanion(x, y, lv) {
+  const radii = [0, 6, 11, 18, 26];
+  G.companions.push({
+    x: x || G.player.x + (Math.random() - 0.5) * 40,
+    y: y || G.player.y + (Math.random() - 0.5) * 40,
+    lv: lv || 1, radius: radii[lv || 1],
+    vx: 0, vy: 0, pulseTimer: 0, phase: Math.random() * Math.PI * 2
+  });
+  G.compCount = G.companions.length;
+}
+
+// === ABILITY SYSTEM ===
+function useAbility() {
+  if (!G.abilityReady || G.abilityActive) return;
+  const p = G.parasite;
+  G.abilityReady = false;
+  G.abilityActive = true;
+  G.abilityTimer = p.abilityDuration;
+  G.cooldownTimer = p.abilityCooldown;
+
+  // Show ability label
+  const label = document.getElementById('ability-label');
+  label.textContent = `⚡ ${p.abilityName}`;
+  label.style.color = p.color;
+  label.style.textShadow = `0 0 30px ${p.color}`;
+  label.style.opacity = '1';
+  setTimeout(() => { label.style.opacity = '0'; }, 1500);
+
+  switch (p.id) {
+    case 'anisakis': break; // score x2 handled in points
+    case 'toxo': {
+      const nearest = findNearestImmune();
+      if (nearest) {
+        nearest.mindHacked = true;
+        nearest.mindHackTimer = p.abilityDuration;
+        G.mindHacked.push(nearest);
+      }
+      break;
+    }
+    case 'leucochlo': {
+      G.decoy = {
+        x: G.player.x + (Math.random() - 0.5) * 80,
+        y: G.player.y + (Math.random() - 0.5) * 80,
+        radius: 10, timer: p.abilityDuration
+      };
+      break;
+    }
+    case 'tapeworm': {
+      G.stealthActive = true;
+      document.getElementById('stealth-overlay').style.display = 'block';
+      break;
+    }
+    case 'hairworm': {
+      const nearest = findNearestImmune();
+      if (nearest) {
+        nearest.hijacked = true;
+        G.hijacked = { cell: nearest, timer: p.abilityDuration, angle: 0 };
+      }
+      break;
+    }
+    case 'massospora': {
+      // AoE damage
+      G.immuneCells.forEach(ic => {
+        const dx = ic.x - G.player.x, dy = ic.y - G.player.y;
+        if (Math.sqrt(dx*dx+dy*dy) < 120) {
+          ic.hp -= 15;
+          spawnParticles(ic.x, ic.y, '#ff4400', 6);
+        }
+      });
+      G.splitMode = true;
+      G.splitTimer = 10;
+      break;
+    }
+    case 'cordyceps': {
+      const nearest = findNearestImmune();
+      if (nearest) {
+        nearest.converting = true;
+        nearest.convertTimer = p.abilityDuration;
+        G.converting = nearest;
+      }
+      break;
+    }
+    case 'baculo': {
+      G.immuneCells.forEach(ic => { ic.hp = Math.ceil(ic.hp / 2); });
+      for (let i = 0; i < 12; i++) spawnNutrient();
+      spawnParticles(G.player.x, G.player.y, '#ff44aa', 20);
+      break;
+    }
+  }
+}
+
+function findNearestImmune() {
+  let nearest = null, minDist = Infinity;
+  G.immuneCells.forEach(ic => {
+    if (ic.mindHacked || ic.hijacked || ic.converting) return;
+    const dx = ic.x - G.player.x, dy = ic.y - G.player.y;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    if (dist < minDist) { minDist = dist; nearest = ic; }
+  });
+  return nearest;
+}
+
+function updateAbility(dt) {
+  if (G.abilityActive) {
+    G.abilityTimer -= dt;
+    if (G.abilityTimer <= 0) {
+      G.abilityActive = false;
+      G.abilityTimer = 0;
+      if (G.parasite.id === 'tapeworm') {
+        G.stealthActive = false;
+        document.getElementById('stealth-overlay').style.display = 'none';
+      }
+      if (G.parasite.id === 'leucochlo') G.decoy = null;
+      if (G.parasite.id === 'hairworm' && G.hijacked) {
+        G.hijacked.cell.hijacked = false;
+        G.hijacked = null;
+      }
+    }
+  }
+
+  if (!G.abilityReady && !G.abilityActive) {
+    G.cooldownTimer -= dt;
+    if (G.cooldownTimer <= 0) {
+      G.abilityReady = true;
+      G.cooldownTimer = 0;
+    }
+  }
+
+  // Split mode timer
+  if (G.splitMode) {
+    G.splitTimer -= dt;
+    if (G.splitTimer <= 0) { G.splitMode = false; }
+  }
+
+  // Mind hacked cells
+  G.mindHacked = G.mindHacked.filter(ic => {
+    if (ic.mindHacked) {
+      ic.mindHackTimer -= dt;
+      if (ic.mindHackTimer <= 0) { ic.mindHacked = false; return false; }
+      return true;
+    }
+    return false;
+  });
+
+  // Converting cell
+  if (G.converting && G.converting.converting) {
+    G.converting.convertTimer -= dt;
+    if (G.converting.convertTimer <= 0) {
+      const ic = G.converting;
+      spawnCompanion(ic.x, ic.y, 3);
+      spawnParticles(ic.x, ic.y, G.parasite.color, 10);
+      G.immuneCells = G.immuneCells.filter(c => c !== ic);
+      G.converting = null;
+    }
+  }
+
+  // Decoy
+  if (G.decoy) {
+    G.decoy.timer -= dt;
+    if (G.decoy.timer <= 0) G.decoy = null;
+  }
+
+  // Hijacked
+  if (G.hijacked) {
+    G.hijacked.angle += dt * 5;
+    G.hijacked.cell.x = G.player.x + Math.cos(G.hijacked.angle) * 40;
+    G.hijacked.cell.y = G.player.y + Math.sin(G.hijacked.angle) * 40;
+    G.hijacked.timer -= dt;
+    if (G.hijacked.timer <= 0) {
+      G.hijacked.cell.hijacked = false;
+      G.hijacked = null;
+    }
+  }
+}
+
+// === PARTICLES ===
+function spawnParticles(x, y, color, count) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 50 + Math.random() * 150;
+    G.particles.push({
+      x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+      life: 0.5 + Math.random() * 0.5, maxLife: 0.5 + Math.random() * 0.5,
+      radius: 2 + Math.random() * 3, color
+    });
+  }
+}
+
+function spawnPulseWave(x, y, maxRadius, color) {
+  G.pulseWaves.push({ x, y, radius: 0, maxRadius, color, life: 0.6, maxLife: 0.6 });
+}
+
+// === UPDATE ===
+function update(dt) {
+  G.gameTime += dt;
+
+  // Player movement
+  let dx = 0, dy = 0;
+  if (keys['w'] || keys['arrowup']) dy = -1;
+  if (keys['s'] || keys['arrowdown']) dy = 1;
+  if (keys['a'] || keys['arrowleft']) dx = -1;
+  if (keys['d'] || keys['arrowright']) dx = 1;
+
+  if (G.touchTarget) {
+    const tdx = G.touchTarget.x - G.player.x;
+    const tdy = G.touchTarget.y - G.player.y;
+    const tdist = Math.sqrt(tdx*tdx + tdy*tdy);
+    if (tdist > 5) { dx = tdx / tdist; dy = tdy / tdist; }
+  }
+
+  if (dx !== 0 || dy !== 0) {
+    const len = Math.sqrt(dx*dx + dy*dy);
+    dx /= len; dy /= len;
+    G.player.x += dx * G.player.speed * dt;
+    G.player.y += dy * G.player.speed * dt;
+  }
+
+  // Clamp player
+  G.player.x = Math.max(G.player.radius, Math.min(canvas.width - G.player.radius, G.player.x));
+  G.player.y = Math.max(G.player.radius, Math.min(canvas.height - G.player.radius, G.player.y));
+
+  // Update ability
+  updateAbility(dt);
+
+  // HP regen
+  if (G.host.hpRegen) {
+    G.hpRegenTimer += dt;
+    if (G.hpRegenTimer >= 4) { G.hpRegenTimer = 0; G.hp = Math.min(100, G.hp + 2); }
+  }
+
+  // Nutrient collection
+  const collectRadius = G.player.radius + 5 + 6;
+  G.nutrients = G.nutrients.filter(n => {
+    const ddx = n.x - G.player.x, ddy = n.y - G.player.y;
+    if (Math.sqrt(ddx*ddx + ddy*ddy) < collectRadius) {
+      G.nutrientCount++;
+      G.hostNutrientCount++;
+      let ptMul = G.host.ptMul;
+      if (G.abilityActive && G.parasite.id === 'anisakis') ptMul *= 2;
+      if (G.feverActive) ptMul *= 3;
+      G.points += 0.5 * ptMul;
+      spawnParticles(n.x, n.y, G.parasite.color, 3);
+
+      // Check companion spawn
+      if (G.nutrientCount >= G.nextCompThreshold) {
+        spawnCompanion();
+        G.nextCompThreshold += 3 + G.companions.length * 0.6;
+      }
+
+      // Host change check
+      if (G.hostNutrientCount >= G.hostChangeThreshold && !G.hostChangeReady) {
+        G.hostChangeReady = true;
+        document.getElementById('host-change-btn').style.display = 'inline-block';
+      }
+      return false;
+    }
+    return true;
+  });
+
+  // Maintain min nutrients
+  while (G.nutrients.length < 8) spawnNutrient();
+
+  // Immune spawn timer
+  G.immuneSpawnTimer += dt;
+  const spawnInterval = G.stage.spawnRate / 60;
+  if (G.immuneSpawnTimer >= spawnInterval) {
+    G.immuneSpawnTimer = 0;
+    spawnImmune();
+  }
+
+  // Update immune cells
+  const target = G.decoy || G.player;
+  G.immuneCells.forEach(ic => {
+    if (ic.converting) return; // Frozen while converting
+
+    // Mind hacked cells attack other immune
+    if (ic.mindHacked) {
+      let nearestEnemy = null, minD = Infinity;
+      G.immuneCells.forEach(other => {
+        if (other === ic || other.mindHacked || other.hijacked) return;
+        const d = Math.sqrt((other.x-ic.x)**2 + (other.y-ic.y)**2);
+        if (d < minD) { minD = d; nearestEnemy = other; }
+      });
+      if (nearestEnemy) {
+        const a = Math.atan2(nearestEnemy.y - ic.y, nearestEnemy.x - ic.x);
+        ic.x += Math.cos(a) * ic.speed * 1.2 * dt;
+        ic.y += Math.sin(a) * ic.speed * 1.2 * dt;
+        if (minD < ic.radius + nearestEnemy.radius) {
+          nearestEnemy.hp -= 15 * dt;
+          if (nearestEnemy.hp <= 0) {
+            killImmune(nearestEnemy);
+          }
+        }
+      }
+      return;
+    }
+
+    if (ic.hijacked) return; // Position controlled by hijack
+
+    const tx = (G.stealthActive && !G.decoy) ? (canvas.width / 2 + Math.sin(G.gameTime) * 100) : target.x;
+    const ty = (G.stealthActive && !G.decoy) ? (canvas.height / 2 + Math.cos(G.gameTime) * 100) : target.y;
+
+    ic.wobblePhase += dt * 3;
+
+    switch (ic.pattern) {
+      case 'drift': {
+        const a = Math.atan2(ty - ic.y, tx - ic.x);
+        ic.x += (Math.cos(a) * ic.speed * 0.5 + Math.sin(G.gameTime * 2 + ic.phaseOffset) * 30) * dt;
+        ic.y += (Math.sin(a) * ic.speed * 0.5 + Math.cos(G.gameTime * 1.7 + ic.phaseOffset) * 30) * dt;
+        break;
+      }
+      case 'chase': {
+        const a = Math.atan2(ty - ic.y, tx - ic.x);
+        ic.x += Math.cos(a) * ic.speed * dt;
+        ic.y += Math.sin(a) * ic.speed * dt;
+        break;
+      }
+      case 'spiral': {
+        ic.angle += dt * 2;
+        const dist = Math.sqrt((tx-ic.x)**2 + (ty-ic.y)**2);
+        const a = Math.atan2(ty - ic.y, tx - ic.x);
+        ic.x += (Math.cos(a + Math.sin(ic.angle) * 0.8) * ic.speed * 0.7) * dt;
+        ic.y += (Math.sin(a + Math.sin(ic.angle) * 0.8) * ic.speed * 0.7) * dt;
+        break;
+      }
+      case 'wave': {
+        const a = Math.atan2(ty - ic.y, tx - ic.x);
+        const perp = a + Math.PI / 2;
+        const wave = Math.sin(G.gameTime * 3 + ic.phaseOffset) * 60;
+        ic.x += (Math.cos(a) * ic.speed * 0.6 + Math.cos(perp) * wave) * dt;
+        ic.y += (Math.sin(a) * ic.speed * 0.6 + Math.sin(perp) * wave) * dt;
+        break;
+      }
+      case 'burst': {
+        if (!ic.burstCharging) {
+          // Orbit
+          ic.angle += dt * 1.5;
+          const dist = Math.sqrt((tx-ic.x)**2 + (ty-ic.y)**2);
+          const a = Math.atan2(ty - ic.y, tx - ic.x);
+          ic.x += (Math.cos(a + Math.PI/2) * ic.speed * 0.5) * dt;
+          ic.y += (Math.sin(a + Math.PI/2) * ic.speed * 0.5) * dt;
+          // Close in slowly
+          ic.x += Math.cos(a) * 15 * dt;
+          ic.y += Math.sin(a) * 15 * dt;
+          ic.burstTimer += dt;
+          if (ic.burstTimer > 2.5) { ic.burstCharging = true; ic.burstTimer = 0; }
+        } else {
+          // Charge!
+          const a = Math.atan2(ty - ic.y, tx - ic.x);
+          ic.x += Math.cos(a) * ic.speed * 2.5 * dt;
+          ic.y += Math.sin(a) * ic.speed * 2.5 * dt;
+          ic.burstTimer += dt;
+          if (ic.burstTimer > 1) { ic.burstCharging = false; ic.burstTimer = 0; }
+        }
+        break;
+      }
+    }
+
+    // Clamp immune
+    ic.x = Math.max(-30, Math.min(canvas.width + 30, ic.x));
+    ic.y = Math.max(-30, Math.min(canvas.height + 30, ic.y));
+  });
+
+  // Hijacked cell damages other immune
+  if (G.hijacked) {
+    G.immuneCells.forEach(ic => {
+      if (ic === G.hijacked.cell || ic.mindHacked || ic.hijacked) return;
+      const ddx = ic.x - G.hijacked.cell.x, ddy = ic.y - G.hijacked.cell.y;
+      if (Math.sqrt(ddx*ddx + ddy*ddy) < ic.radius + G.hijacked.cell.radius) {
+        ic.hp -= 20 * dt;
+        if (ic.hp <= 0) killImmune(ic);
+      }
+    });
+  }
+
+  // Collision: immune vs player
+  if (!G.stealthActive) {
+    G.immuneCells.forEach(ic => {
+      if (ic.mindHacked || ic.hijacked || ic.converting) return;
+      const ddx = ic.x - G.player.x, ddy = ic.y - G.player.y;
+      if (Math.sqrt(ddx*ddx + ddy*ddy) < ic.radius + G.player.radius) {
+        G.hp -= 12 * dt;
+        G.damageFlash = 0.15;
+      }
+    });
+  }
+
+  // Collision: companions vs immune
+  G.companions.forEach(comp => {
+    if (comp.lv < 2) return;
+    G.immuneCells.forEach(ic => {
+      if (ic.mindHacked || ic.hijacked || ic.converting) return;
+      const ddx = ic.x - comp.x, ddy = ic.y - comp.y;
+      if (Math.sqrt(ddx*ddx + ddy*ddy) < ic.radius + comp.radius) {
+        ic.hp -= comp.lv * 8 * dt;
+        if (ic.hp <= 0) killImmune(ic);
+      }
+    });
+  });
+
+  // Companion pulse attack (Lv3+)
+  G.companions.forEach(comp => {
+    if (comp.lv < 3) return;
+    const pulseInterval = comp.lv === 4 ? 1.8 : 2.5;
+    const pulseRadius = comp.lv === 4 ? 90 : 65;
+    comp.pulseTimer += dt;
+    if (comp.pulseTimer >= pulseInterval) {
+      comp.pulseTimer = 0;
+      spawnPulseWave(comp.x, comp.y, pulseRadius, comp.lv === 4 ? '#cc44ff' : '#ffffff');
+      G.immuneCells.forEach(ic => {
+        if (ic.mindHacked || ic.hijacked || ic.converting) return;
+        const ddx = ic.x - comp.x, ddy = ic.y - comp.y;
+        if (Math.sqrt(ddx*ddx + ddy*ddy) < pulseRadius) {
+          ic.hp -= 8;
+          if (ic.hp <= 0) killImmune(ic);
+        }
+      });
+    }
+  });
+
+  // Update companions (spring follow)
+  G.companions.forEach(comp => {
+    const ddx = G.player.x - comp.x, ddy = G.player.y - comp.y;
+    const dist = Math.sqrt(ddx*ddx + ddy*ddy);
+    const strength = dist > 80 ? 3.5 : 1.2;
+    comp.vx += (ddx / (dist || 1)) * strength * dt * 60;
+    comp.vy += (ddy / (dist || 1)) * strength * dt * 60;
+    comp.vx *= 0.92; comp.vy *= 0.92;
+    comp.x += comp.vx; comp.y += comp.vy;
+
+    // Bounce
+    if (comp.x < comp.radius) { comp.x = comp.radius; comp.vx *= -0.5; }
+    if (comp.x > canvas.width - comp.radius) { comp.x = canvas.width - comp.radius; comp.vx *= -0.5; }
+    if (comp.y < comp.radius) { comp.y = comp.radius; comp.vy *= -0.5; }
+    if (comp.y > canvas.height - comp.radius) { comp.y = canvas.height - comp.radius; comp.vy *= -0.5; }
+  });
+
+  // Companion merge check (every 30 frames)
+  frameCount++;
+  if (frameCount % 30 === 0) {
+    const maxLv = G.host.maxCompLv;
+    const mergeBonus = G.host.mergeSpeed;
+    for (let i = 0; i < G.companions.length; i++) {
+      for (let j = i + 1; j < G.companions.length; j++) {
+        const a = G.companions[i], b = G.companions[j];
+        if (a.lv !== b.lv || a.lv >= maxLv) continue;
+        const ddx = a.x - b.x, ddy = a.y - b.y;
+        const dist = Math.sqrt(ddx*ddx + ddy*ddy);
+        if (dist < a.radius * 1.4 * (1 / mergeBonus)) {
+          const newLv = a.lv + 1;
+          a.lv = newLv;
+          const radii = [0, 6, 11, 18, 26];
+          a.radius = radii[newLv];
+          a.x = (a.x + b.x) / 2;
+          a.y = (a.y + b.y) / 2;
+          a.pulseTimer = 0;
+          spawnParticles(a.x, a.y, '#ffffff', 8);
+          G.companions.splice(j, 1);
+          j--;
+        }
+      }
+    }
+    G.compCount = G.companions.length;
+  }
+
+  // Particles
+  G.particles = G.particles.filter(p => {
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.vx *= 0.95; p.vy *= 0.95;
+    p.life -= dt;
+    return p.life > 0;
+  });
+
+  // Pulse waves
+  G.pulseWaves = G.pulseWaves.filter(pw => {
+    pw.radius += pw.maxRadius * dt / pw.maxLife;
+    pw.life -= dt;
+    return pw.life > 0;
+  });
+
+  // Fever
+  if (G.feverActive) {
+    G.feverTimer -= dt;
+    if (G.feverTimer <= 0) {
+      G.feverActive = false;
+      document.getElementById('fever-overlay').style.display = 'none';
+    }
+  }
+
+  // Damage flash
+  if (G.damageFlash > 0) {
+    G.damageFlash -= dt;
+    const fo = document.getElementById('flash-overlay');
+    fo.style.background = 'rgba(255,0,0,0.2)';
+    fo.style.opacity = Math.max(0, G.damageFlash / 0.15);
+  } else {
+    document.getElementById('flash-overlay').style.opacity = '0';
+  }
+
+  // Check awakening
+  const totalK = G.totalKills + G.stageKills;
+  for (let i = AWAKENING.length - 1; i >= 0; i--) {
+    if (totalK >= AWAKENING[i].threshold) {
+      if (G.awakeningLv !== i + 1) {
+        G.awakeningLv = i + 1;
+        // Flash warning
+        G.damageFlash = 0.6;
+      }
+      break;
+    }
+  }
+
+  // Check death
+  if (G.hp <= 0) {
+    G.hp = 0;
+    gameRunning = false;
+    showResult(false);
+    return;
+  }
+
+  // Check stage clear
+  if (G.points >= G.pointsNeeded) {
+    gameRunning = false;
+    G.totalKills += G.stageKills;
+    if (G.currentStage >= 2) {
+      // All stages cleared!
+      if (!clearedParasites.includes(G.parasite.id)) {
+        clearedParasites.push(G.parasite.id);
+        localStorage.setItem('pw_cleared', JSON.stringify(clearedParasites));
+      }
+      showResult(true, true);
+    } else {
+      showResult(true, false);
+    }
+  }
+
+  // Remove dead immune
+  G.immuneCells = G.immuneCells.filter(ic => ic.hp > 0);
+
+  updateUI();
+}
+
+function killImmune(ic) {
+  if (ic.hp > 0) return; // Already handled
+  spawnParticles(ic.x, ic.y, IMMUNE_COLORS[ic.pattern] || '#ff3333', 8);
+  G.stageKills++;
+
+  let ptMul = G.host.ptMul;
+  if (G.abilityActive && G.parasite.id === 'anisakis') ptMul *= 2;
+  if (G.feverActive) ptMul *= 3;
+  G.points += 2 * ptMul;
+
+  // Fever check
+  if (G.host.fever) {
+    G.feverKillCount++;
+    if (G.feverKillCount >= 15) {
+      G.feverKillCount = 0;
+      G.feverActive = true;
+      G.feverTimer = 6;
+      document.getElementById('fever-overlay').style.display = 'block';
+    }
+  }
+
+  // Split mode
+  if (G.splitMode && G.companions.length > 0) {
+    // Random companion splits
+    const idx = Math.floor(Math.random() * G.companions.length);
+    const c = G.companions[idx];
+    spawnCompanion(c.x + 10, c.y + 10, 1);
+    spawnCompanion(c.x - 10, c.y - 10, 1);
+  }
+
+  ic.hp = 0;
+}
+
+// === DRAW ===
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Background grid
+  ctx.strokeStyle = 'rgba(57,255,20,0.03)';
+  ctx.lineWidth = 1;
+  const gridSize = 40;
+  for (let x = 0; x < canvas.width; x += gridSize) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+  }
+  for (let y = 0; y < canvas.height; y += gridSize) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+  }
+
+  const color = G.parasite.color;
+
+  // Nutrients
+  G.nutrients.forEach(n => {
+    n.phase += 0.03;
+    const pulse = 1 + Math.sin(n.phase) * 0.3;
+    ctx.save();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.6 + Math.sin(n.phase) * 0.2;
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, n.radius * pulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // Pulse waves
+  G.pulseWaves.forEach(pw => {
+    ctx.save();
+    ctx.strokeStyle = pw.color;
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = pw.life / pw.maxLife * 0.5;
+    ctx.beginPath();
+    ctx.arc(pw.x, pw.y, pw.radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // Companions
+  const compColors = ['', 'rgba(100,255,100,0.5)', 'rgba(100,255,100,0.8)', '#ffffff', '#cc44ff'];
+  G.companions.forEach(comp => {
+    ctx.save();
+    ctx.shadowColor = comp.lv >= 4 ? '#cc44ff' : (comp.lv >= 3 ? '#ffffff' : color);
+    ctx.shadowBlur = comp.lv >= 3 ? 15 : 8;
+    ctx.fillStyle = compColors[comp.lv];
+    ctx.beginPath();
+    ctx.arc(comp.x, comp.y, comp.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // Immune cells
+  G.immuneCells.forEach(ic => {
+    if (ic.hp <= 0) return;
+    ctx.save();
+    let icColor = IMMUNE_COLORS[ic.pattern] || 'rgba(200,35,35,0.9)';
+    if (ic.mindHacked) icColor = 'rgba(100,200,255,0.9)';
+    if (ic.converting) icColor = G.parasite.color;
+
+    ctx.shadowColor = icColor;
+    ctx.shadowBlur = 10;
+
+    // Amoeba shape
+    ctx.beginPath();
+    const pts = 8;
+    for (let i = 0; i <= pts; i++) {
+      const angle = (i / pts) * Math.PI * 2;
+      const wobble = Math.sin(ic.wobblePhase + i * 1.5) * ic.radius * 0.15;
+      const r = ic.radius + wobble;
+      const px = ic.x + Math.cos(angle) * r;
+      const py = ic.y + Math.sin(angle) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = icColor;
+    ctx.fill();
+
+    // Inner nucleus
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.beginPath();
+    ctx.arc(ic.x, ic.y, ic.radius * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+
+    // HP bar if awakened
+    if (G.awakeningLv > 0) {
+      const barW = ic.radius * 2;
+      const barH = 3;
+      const barX = ic.x - barW / 2;
+      const barY = ic.y - ic.radius - 8;
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(barX, barY, barW, barH);
+      ctx.fillStyle = 'rgba(255,50,50,0.8)';
+      ctx.fillRect(barX, barY, barW * (ic.hp / ic.maxHp), barH);
+    }
+
+    // Converting indicator
+    if (ic.converting) {
+      ctx.strokeStyle = G.parasite.color;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.arc(ic.x, ic.y, ic.radius + 5, 0, Math.PI * 2 * (1 - ic.convertTimer / G.parasite.abilityDuration));
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.restore();
+  });
+
+  // Decoy
+  if (G.decoy) {
+    ctx.save();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 20;
+    ctx.globalAlpha = 0.5 + Math.sin(G.gameTime * 8) * 0.3;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(G.decoy.x, G.decoy.y, G.decoy.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Player
+  ctx.save();
+  if (G.stealthActive) {
+    ctx.globalAlpha = 0.3 + Math.sin(G.gameTime * 4) * 0.15;
+  }
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 20;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(G.player.x, G.player.y, G.player.radius, 0, Math.PI * 2);
+  ctx.fill();
+  // Inner bright
+  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  ctx.beginPath();
+  ctx.arc(G.player.x, G.player.y, G.player.radius * 0.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Particles
+  G.particles.forEach(p => {
+    ctx.save();
+    ctx.globalAlpha = p.life / p.maxLife;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.radius * (p.life / p.maxLife), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+// === UI ===
+function updateUI() {
+  const hpPct = Math.max(0, G.hp);
+  document.getElementById('hp-bar').style.width = hpPct + '%';
+  document.getElementById('hp-text').textContent = Math.ceil(hpPct);
+  document.getElementById('ui-host').textContent = G.host.emoji + ' ' + G.host.name;
+  document.getElementById('ui-stage').textContent = `${G.currentStage+1}/3`;
+
+  const lv3plus = G.companions.filter(c => c.lv >= 3).length;
+  document.getElementById('ui-comp').textContent = `${G.companions.length}${lv3plus > 0 ? ` (Lv3+: ${lv3plus})` : ''}`;
+
+  const nutProgress = G.nutrientCount / G.nextCompThreshold;
+  document.getElementById('nut-bar').style.width = Math.min(100, nutProgress * 100) + '%';
+
+  document.getElementById('ui-kills').textContent = G.totalKills + G.stageKills;
+
+  // Ability button
+  const abilBtn = document.getElementById('ability-btn');
+  const abilText = document.getElementById('ability-btn-text');
+  const cdOverlay = document.getElementById('cd-overlay');
+  abilText.textContent = `⚡ ${G.parasite.abilityName}`;
+  if (G.abilityReady) {
+    abilBtn.classList.add('ready');
+    abilBtn.disabled = false;
+    cdOverlay.style.width = '0%';
+  } else if (G.abilityActive) {
+    abilBtn.classList.remove('ready');
+    abilBtn.disabled = true;
+    cdOverlay.style.width = '0%';
+  } else {
+    abilBtn.classList.remove('ready');
+    abilBtn.disabled = true;
+    cdOverlay.style.width = (G.cooldownTimer / G.parasite.abilityCooldown * 100) + '%';
+  }
+
+  // Badges
+  const awakeBadge = document.getElementById('awakening-badge');
+  if (G.awakeningLv > 0) {
+    awakeBadge.style.display = 'inline-block';
+    awakeBadge.textContent = `免疫覚醒 Lv${G.awakeningLv}`;
+  } else {
+    awakeBadge.style.display = 'none';
+  }
+
+  const feverBadge = document.getElementById('fever-badge');
+  feverBadge.style.display = G.feverActive ? 'inline-block' : 'none';
+
+  // Points bar
+  const ptPct = Math.min(100, G.points / G.pointsNeeded * 100);
+  document.getElementById('pt-bar').style.width = ptPct + '%';
+  document.getElementById('pt-text').textContent = `STAGE ${G.currentStage+1}  PT: ${Math.floor(G.points)} / ${G.pointsNeeded}`;
+}
+
+// === HOST OVERLAY ===
+function showHostOverlay() {
+  gameRunning = false;
+  const overlay = document.getElementById('host-overlay');
+  const grid = document.getElementById('host-grid');
+  grid.innerHTML = '';
+
+  HOSTS.forEach((h, i) => {
+    if (h.name === G.host.name) return;
+    const card = document.createElement('div');
+    card.className = 'host-card';
+    card.innerHTML = `
+      <div class="host-name">${h.emoji} ${h.name}</div>
+      <div class="host-detail">難易度: ${h.difficulty}</div>
+      <div class="host-detail">PT倍率: ×${h.ptMul}</div>
+      <div class="host-detail">合体速度: ×${h.mergeSpeed}</div>
+      <div class="host-detail">最大仲間Lv: ${h.maxCompLv}</div>
+      <div class="host-detail">${h.fever ? '🔥 フィーバーあり' : ''} ${h.hpRegen ? '💚 HP回復あり' : ''}</div>
+    `;
+    card.onclick = () => {
+      G.host = HOSTS[i];
+      G.hostChangeReady = false;
+      G.hostNutrientCount = 0;
+      document.getElementById('host-change-btn').style.display = 'none';
+      closeHostOverlay();
+    };
+    grid.appendChild(card);
+  });
+
+  overlay.classList.add('active');
+}
+
+function closeHostOverlay() {
+  document.getElementById('host-overlay').classList.remove('active');
+  gameRunning = true;
+  requestAnimationFrame(loop);
+}
+
+// === RESULT SCREEN ===
+function showResult(won, allCleared) {
+  const resultTitle = document.getElementById('result-title');
+  const resultGrid = document.getElementById('result-grid');
+  const resultButtons = document.getElementById('result-buttons');
+  const resultSpecial = document.getElementById('result-special');
+
+  // Clean up overlays
+  document.getElementById('stealth-overlay').style.display = 'none';
+  document.getElementById('fever-overlay').style.display = 'none';
+  document.getElementById('flash-overlay').style.opacity = '0';
+
+  if (won && allCleared) {
+    resultTitle.innerHTML = `<span style="color:var(--accent)">🦠 全ステージ制覇！</span>`;
+    if (G.host.name === 'クジラ') {
+      resultSpecial.style.display = 'block';
+      resultSpecial.innerHTML = `👑 真のエンド解放！<br><br>${G.parasite.name}として地獄難易度を制覇した。数億年の進化の末にたどり着いた究極の寄生戦略を、あなたは追体験した。この旅で得た知識を、図鑑で確認しよう。`;
+    } else {
+      resultSpecial.style.display = 'none';
+    }
+  } else if (won) {
+    resultTitle.innerHTML = `<span style="color:var(--accent)">🦠 STAGE ${G.currentStage+1} クリア！</span>`;
+    resultSpecial.style.display = 'none';
+  } else {
+    resultTitle.innerHTML = `<span style="color:#ff3333">💀 絶滅</span>`;
+    resultSpecial.style.display = 'none';
+  }
+
+  resultGrid.innerHTML = `
+    <div class="result-item"><span class="r-label">到達ステージ</span><span class="r-value">${G.currentStage+1} / 3</span></div>
+    <div class="result-item"><span class="r-label">最終ポイント</span><span class="r-value">${Math.floor(G.points)}</span></div>
+    <div class="result-item"><span class="r-label">倒した免疫</span><span class="r-value">${G.totalKills + G.stageKills}</span></div>
+    <div class="result-item"><span class="r-label">最終仲間数</span><span class="r-value">${G.companions.length}</span></div>
+  `;
+
+  resultButtons.innerHTML = '';
+  if (won && !allCleared) {
+    const nextBtn = document.createElement('button');
+    nextBtn.className = 'btn btn-accent';
+    nextBtn.textContent = '次のステージへ ▶';
+    nextBtn.onclick = () => {
+      G.currentStage++;
+      G.totalKills += G.stageKills;
+      showIntro(G.currentStage);
+    };
+    resultButtons.appendChild(nextBtn);
+  }
+  if (won && allCleared) {
+    const encBtn = document.createElement('button');
+    encBtn.className = 'btn btn-accent';
+    encBtn.textContent = '📖 図鑑を見る';
+    encBtn.onclick = showEncyclopedia;
+    resultButtons.appendChild(encBtn);
+  }
+  if (!won) {
+    const retryBtn = document.createElement('button');
+    retryBtn.className = 'btn btn-accent';
+    retryBtn.textContent = '再挑戦 ▶';
+    retryBtn.onclick = () => startGame();
+    resultButtons.appendChild(retryBtn);
+  }
+  const selectBtn = document.createElement('button');
+  selectBtn.className = 'btn';
+  selectBtn.textContent = '寄生虫選択へ';
+  selectBtn.onclick = showSelect;
+  resultButtons.appendChild(selectBtn);
+
+  showScreen('result');
+}
+
+// === ENCYCLOPEDIA ===
+function showEncyclopedia() {
+  const grid = document.getElementById('enc-grid');
+  grid.innerHTML = '';
+
+  PARASITES.forEach(p => {
+    const cleared = clearedParasites.includes(p.id);
+    const card = document.createElement('div');
+    card.className = 'enc-card' + (cleared ? '' : ' locked');
+    card.innerHTML = `
+      <div class="enc-name" style="color:${p.color}">${p.emoji} ${p.name}</div>
+      <span class="enc-latin">${p.encyclo.latin}</span>
+      <span class="enc-tag">${p.tags}</span>
+      <div class="enc-text">${p.encyclo.text}</div>
+      <div class="enc-trivia">${p.encyclo.trivia}</div>
+    `;
+    grid.appendChild(card);
+  });
+
+  showScreen('encyclopedia');
+}
+
+// === MAIN LOOP ===
+function loop(ts) {
+  if (!gameRunning) return;
+  if (!lastTime) lastTime = ts;
+  let dt = Math.min((ts - lastTime) / 1000, 0.05);
+  lastTime = ts;
+
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+// === START ===
+window.addEventListener('load', init);
+</script>
+</body>
+</html>
