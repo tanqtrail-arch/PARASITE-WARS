@@ -1483,6 +1483,7 @@ function showResult(won, allCleared) {
   resultButtons.appendChild(selectBtn);
 
   showScreen('result');
+  DarwinBridge.stageClear({score: Math.floor(G.points), correct: won ? 1 : 0, total: 1});
 }
 
 // === ENCYCLOPEDIA ===
@@ -1522,5 +1523,7 @@ function loop(ts) {
 // === START ===
 window.addEventListener('load', init);
 </script>
+<script src="trail-nav.js"></script>
+<script>DarwinBridge.ready();</script>
 </body>
 </html>
